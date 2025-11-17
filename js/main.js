@@ -4,30 +4,36 @@
 
 var reader;
 var progress = document.querySelector(".percent");
-var vertices = [];
+var vertices = new Map();
 var triangles = [];
 var modules = "";
 var calls = "";
 var functions = "";
-var vertexIndex = 0;
 var converted = 0;
 var totalObjects = 0;
 var convertedObjects = 0;
 var fileName = "";
 
 function _reset() {
-  vertices = [];
+  vertices = new Map();
   triangles = [];
   modules = "";
   calls = "";
   functions = "";
-  vertexIndex = 0;
   converted = 0;
   totalObjects = 0;
   document.getElementById("error").innerText = "";
   document.getElementById("conversion").innerText = "";
   document.getElementById("download").style.display = "none";
 }
+
+const addVertex = (vertex) => {
+  const index = vertices.size;
+  vertices.set(vertex, index);
+  return index;
+};
+
+const getVertexIndex = (vertex) => vertices.get(vertex) || addVertex(vertex);
 
 //stl: the stl file context as a string
 //parseResult: This function checks if the file is ASCII or Binary, and parses the file accordingly
@@ -103,19 +109,14 @@ function parseBinaryResult(stl) {
       var v1 = "[" + x1 + "," + y1 + "," + z1 + "]";
       var v2 = "[" + x2 + "," + y2 + "," + z2 + "]";
       var v3 = "[" + x3 + "," + y3 + "," + z3 + "]";
+
       //every 3 vertices create a triangle.
-      var triangle = "[" + (vertexIndex++) + "," + (vertexIndex++) + "," +
-        (vertexIndex++) + "]";
+      const triangleVertices = invertFaces ? [v1, v3, v2] : [v1, v2, v3];
+      const triangleIndexes = triangleVertices.map(getVertexIndex);
+      const triangle = JSON.stringify(triangleIndexes);
 
       br.readUInt16();
-      //Add 3 vertices for every triangle
 
-      //TODO: OPTIMIZE: Check if the vertex is already in the array, if it is just reuse the index
-      if (!invertFaces) {
-        vertices.push(v1, v2, v3);
-      } else {
-        vertices.push(v1, v3, v2);
-      }
       triangles.push(triangle);
     } catch (err) {
       error(err);
@@ -194,16 +195,11 @@ function parseAsciiResult(stl) {
         var v1 = "[" + v[1] + "," + v[2] + "," + v[3] + "]";
         var v2 = "[" + v[4] + "," + v[5] + "," + v[6] + "]";
         var v3 = "[" + v[7] + "," + v[8] + "," + v[9] + "]";
-        var triangle = "[" + (vertexIndex++) + "," + (vertexIndex++) + "," +
-          (vertexIndex++) + "]";
-        //Add 3 vertices for every triangle
 
-        //TODO: OPTIMIZE: Check if the vertex is already in the array, if it is just reuse the index
-        if (!invertFaces) {
-          vertices.push(v1, v2, v3);
-        } else {
-          vertices.push(v1, v3, v2);
-        }
+        //Add 3 vertices for every triangle
+        const triangleVertices = invertFaces ? [v1, v3, v2] : [v1, v2, v3];
+        const triangleIndexes = triangleVertices.map(getVertexIndex);
+        const triangle = JSON.stringify(triangleIndexes);
         triangles.push(triangle);
       } catch (err) {
         error(err);
@@ -238,7 +234,7 @@ function saveResult(vertices, triangles, boundsMin, boundsMax) {
       .map((item, i) => a.slice(i * n, (i + 1) * n));
 
   // creates the group of 3 of both arrays
-  var verticesGroup = regroup(vertices, 3);
+  var verticesGroup = regroup([...vertices.keys()], 3);
   var trianglesGroup = regroup(triangles, 3);
 
   // each line will be composed by three coordinates followed by the comma and the crlf
