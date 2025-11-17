@@ -253,10 +253,10 @@ function saveResult(vertices, triangles, boundsMin, boundsMax) {
   functions = functions + `function ${functionMin} = ${boundsMin};\r\n`;
   functions = functions + `function ${functionMax} = ${boundsMax};\r\n\r\n`;
 
-  modules = modules + "module object" + totalObjects + "(scale) {";
+  modules = modules + "module object" + totalObjects + "() {";
   modules = modules + poly + "}\r\n\r\n";
 
-  calls = calls + objectName + "(1);\r\n\r\n";
+  calls = calls + objectName + "();\r\n\r\n";
 
   var result = modules + functions + calls;
 
