@@ -222,6 +222,8 @@ function parseAsciiResult(stl) {
 }
 
 function error(err) {
+  console.error(err);
+
   document.getElementById("error").innerText =
     "An Error has occured while trying to convert your file!\r\nPlease make sure this is a valid STL file.";
   document.getElementById("conversion").innerText = "";
